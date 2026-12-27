@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>発光スライムの洞窟（試作）</title>
+<style>
+  /* 画面全体を黒で埋めて、3Dの描画面だけを見せる */
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif; color: #f4e9c8; user-select: none; }
+  canvas { display: block; }
+  /* 照準（画面中央の点） */
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255, 236, 150, 0.85); box-shadow: 0 0 6px rgba(255, 220, 90, 0.8); pointer-events: none; }
+  /* 体力とタンクのゲージ */
+  .gauge { position: fixed; bottom: 26px; width: 240px; pointer-events: none; }
+  #hpBox { left: 28px; }
+  #tankBox { right: 28px; text-align: right; }
+  .gaugeLabel { font-size: 13px; letter-spacing: 0.15em; opacity: 0.85; margin-bottom: 6px; text-shadow: 0 0 4px #000; }
+  .gaugeBar { height: 12px; border: 1px solid rgba(244, 233, 200, 0.55); border-radius: 7px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+  .gaugeFill { height: 100%; width: 100%; border-radius: 6px; transition: width 0.18s ease-out; }
+  #hpFill { background: linear-gradient(90deg, #ff6a3d, #ff9a5a); }
+  #tankFill { background: linear-gradient(90deg, #ffd23a, #fff3a0); box-shadow: 0 0 10px rgba(255, 215, 70, 0.8); margin-left: auto; }
+  #tankNum { font-size: 22px; font-weight: bold; }
+  /* 上のヒント表示 */
+  #hint { position: fixed; top: 34px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 86%; padding: 10px 20px; font-size: 16px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 220, 110, 0.4); border-radius: 8px; opacity: 0; transition: opacity 0.4s; pointer-events: none; text-align: center; }
+  /* ダメージを受けた時の赤いふち */
+  #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(255, 60, 20, 0) 45%, rgba(255, 50, 10, 0.75) 100%); }
+  /* タイトル・一時停止・結果の重ね画面 */
+  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.72); text-align: center; cursor: pointer; }
+  #overlay h1 { font-size: 40px; margin: 0 0 8px; color: #ffd84a; text-shadow: 0 0 24px rgba(255, 200, 40, 0.75); letter-spacing: 0.08em; }
+  #overlay .sub { font-size: 16px; opacity: 0.9; margin-bottom: 26px; white-space: pre-line; }
+  #overlay table { border-collapse: collapse; font-size: 15px; margin-bottom: 26px; }
+  #overlay td { padding: 4px 14px; text-align: left; }
+  #overlay td:first-child { color: #ffd84a; text-align: right; }
+  #overlay .go { font-size: 19px; color: #fff3a0; animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: 0.35; } }
+  /* 検証用の数値表示（?debug=1 の時だけ出す） */
+  #debug { position: fixed; left: 8px; top: 8px; font: 12px monospace; color: #9f9; white-space: pre; pointer-events: none; display: none; }
+</style>
+</head>
+<body>
+<div id="crosshair"></div>
+<div id="hpBox" class="gauge"><div class="gaugeLabel">体力</div><div class="gaugeBar"><div id="hpFill" class="gaugeFill"></div></div></div>
+<div id="tankBox" class="gauge"><div class="gaugeLabel">タンク <span id="tankNum">20</span></div><div class="gaugeBar"><div id="tankFill" class="gaugeFill"></div></div></div>
+<div id="hint"></div>
+<div id="hurt"></div>
+<div id="debug"></div>
+<div id="overlay">
+  <h1 id="ovTitle">発光スライムの洞窟</h1>
+  <div id="ovSub" class="sub">試作版</div>
+  <table id="ovHelp">
+    <tr><td>移動</td><td>W A S D ／ 左スティック</td></tr>
+    <tr><td>視点</td><td>マウス ／ 右スティック</td></tr>
+    <tr><td>スライムを撃つ</td><td>左クリック ／ RT・RB</td></tr>
+    <tr><td>一時停止</td><td>Esc</td></tr>
+  </table>
+  <div id="ovGo" class="go">クリック（パッドはAボタン）で開始</div>
+</div>
+<script>
+/*__THREE__*/
+</script>
+<script>
+/*__GAME__*/
+</script>
+</body>
+</html>
