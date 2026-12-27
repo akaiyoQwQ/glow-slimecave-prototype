@@ -150,16 +150,39 @@ const VIEW = {
   DEBRIS_COLOR: 0x9a8570,        // 破片の色
 
   // ---- 仕掛け ----
-  DEVICE_COLOR: 0x35e0ff,        // 結晶と、扉・足場の模様の色
+  DEVICE_COLOR: 0x2a8cff,        // スイッチが入っている時の、スイッチと扉・足場の模様の色（青）
   DEVICE_STONE_COLOR: 0x3a3d44,  // 扉・足場の石の色
-  SENSOR_SIZE: 0.3,              // 結晶の大きさ（m）
-  SENSOR_DIM: 0.5,               // 光を受けていない時の結晶の発光の強さ
-  SENSOR_BRIGHT: 2.2,            // 光を受けている時の結晶の発光の強さ
+  SENSOR_SIZE: 0.5,              // スイッチの大きさ（m）
+  SENSOR_DIM: 1.6,               // スイッチが入っていない時（黄色）の発光の強さ
+  SWITCH_PULSE_SPEED: 3,         // 入っていないスイッチが明滅する速さ（ラジアン/秒）
+  SWITCH_PULSE_DEPTH: 0.5,       // 明滅の深さ（0 で明滅なし、1 で消えるまで暗くなる）
+  SWITCH_GLOW_OPACITY: 0.5,      // スイッチのにじみの濃さ
+  SWITCH_COLOR_RATE: 5,          // 黄色から青へ色が変わる素早さ
+  SENSOR_BRIGHT: 1.6,            // スイッチが入っている時（青）の発光の強さ
   SENSOR_SPIN: 0.8,              // 結晶が回る速さ（ラジアン/秒）
   DOOR_LINE_WIDTH: 0.12,         // 扉の光る模様の線の太さ（m）
   DOOR_LINE_INSET: 0.6,          // 模様を扉のふちから内側に寄せる量（m）
   BRIDGE_THICK: 0.35,            // 足場の厚み（m）
   DOOR_SINK_EXTRA: 0.5,          // 扉が開ききった時に、床より余分に沈める量（m）
+
+  // ---- 回復の泉 ----
+  SPRING_LIGHT_INTENSITY: 18,    // 泉の光の強さ
+  SPRING_LIGHT_RANGE: 12,        // 泉の光が届く距離（m）
+  SPRING_LIGHT_HEIGHT: 1.2,      // 泉の光源の高さ（m）
+  SPRING_POOL_RADIUS: 1.0,       // 床の溜まりの半径（m）
+  SPRING_POOL_THICK: 0.12,       // 溜まりの厚みの割合（1 で球）
+  SPRING_FLOW_HEIGHT: 2.6,       // スライムが流れ出る割れ目の高さ（m）
+  SPRING_FLOW_WIDTH: 0.55,       // 流れの幅（m）
+  SPRING_FLOW_THICK: 0.22,       // 流れの厚み（m）
+  SPRING_FLOW_SPEED: 0.7,        // 流れ落ちる速さ（m/秒）。小さいほどドロドロに見える
+  SPRING_DRIP_COUNT: 7,          // 流れの中を落ちていくかたまりの数
+  SPRING_DRIP_SIZE: 0.3,         // 流れの中のかたまりの大きさ（m）
+  SPRING_DRIP_SWAY: 0.12,        // かたまりが左右にずれる幅（m）
+  SPRING_EMISSIVE: 1.3,          // 泉のスライムの発光の強さ
+  SPRING_GLOW_SIZE: 4,           // 泉のにじみの大きさ（m）
+  SPRING_BURST_COUNT: 40,        // 回復した時に散る粒の数
+  SPRING_BURST_SPEED: 3,         // 回復した時の粒の速さ（m/秒）
+  SPRING_BURST_LIFE: 0.9,        // 回復した時の粒が消えるまでの秒数
 
   // ---- 出口 ----
   EXIT_COLOR: 0xbfe4ff,          // 出口から差す外の光の色
@@ -277,6 +300,8 @@ const VIEW = {
     empty: [{ kind: 'square', from: 140, to: 110, sec: 0.07, vol: 0.2 }],
     windup: [{ kind: 'sawtooth', from: 90, to: 160, sec: 0.4, vol: 0.3 }],
     device: [{ kind: 'triangle', from: 440, to: 660, sec: 0.4, vol: 0.35 }],
+    spring: [{ kind: 'sine', from: 520, to: 1040, sec: 0.5, vol: 0.4 }, { kind: 'sine', from: 780, to: 1560, sec: 0.7, vol: 0.25 }],
+    respawn: [{ kind: 'sine', from: 300, to: 600, sec: 0.6, vol: 0.4 }],
     clear: [{ kind: 'sine', from: 660, to: 990, sec: 0.5, vol: 0.4 }],
   },
 };
@@ -375,7 +400,7 @@ const CONFIG = {
   ENEMY_TOUCH_MARGIN: 0.1,       // 体当たりが当たる距離の余裕（m）
 
   // ---- 仕掛け ----
-  SENSOR_RADIUS: 2.2,            // 結晶が光に反応する距離（m）。この中にスライムがあると作動
+  SENSOR_RADIUS: 1.0,            // スイッチにスライムが「当たった」と数える距離（m）。この中にスライムがあると作動
   SENSOR_HEIGHT: 1.9,            // 結晶の高さ（m）
   SENSOR_INSET: 0.3,             // 結晶を壁から手前に出す量（m）
   DEVICE_MOVE_SEC: 1.2,          // 扉や足場が動ききるまでの秒数
@@ -383,6 +408,12 @@ const CONFIG = {
   PIT_DEPTH: 6,                  // 穴の深さ（m）
   PIT_LAND_EPSILON: 0.01,        // 穴の底に着いたかを比べる時の誤差の許し幅（m）
   PIT_SAFE_MARGIN: 1.5,          // 穴に落ちた後に戻す場所を、穴のふちからどれだけ離すか（m）。近いと戻った直後にまた落ちる
+
+  // ---- 回復の泉 ----
+  SPRING_RADIUS: 2.0,            // 泉の溜まりからこの距離以内に入ると回復する（m）
+  SPRING_POOL_OFFSET: 0.9,       // 溜まりの中心を壁からどれだけ離すか（m）
+  SPRING_RESPAWN_OFFSET: 1.4,    // 泉から再開する時に立つ位置を、壁からどれだけ離すか（m）
+  RESPAWN_AT_SPRING: true,       // 最後に触れた泉から再開するか（false で、穴はふちへ戻り、力尽きたら最初から）
 
   // ---- 洞窟の形 ----
   CELL: 4,                       // 地図の1マスの大きさ（m）
@@ -409,42 +440,48 @@ CONFIG.PIT_FALL_DAMAGE = CONFIG.ENEMY_TACKLE_DAMAGE;            // 穴に落ち�
 // ---------------------------------------------------------------------
 // ステージのデータ（地図は「絵のデータ」と同じ扱いの配置データ）
 // # 岩壁  . 通路  S 開始  E 出口  R 壊せる岩  D 光で開く扉
-// P 穴（足場が出る所）  B 蝶の巣  M 敵
+// P 穴（足場が出る所）  B 蝶の巣  M 敵  F 回復の泉（そのマスの岩壁の面に付く）
 // ---------------------------------------------------------------------
 const STAGE = {
   map: [
     '######################',
-    '#S..#######....#######',
-    '#...R..B.......#######',
-    '#...#######..M.#######',
-    '##.########....#######',
-    '##B##########D########',
-    '##.##########.....####',
-    '##R##########..B..####',
-    '#...#########.....####',
-    '#.B.############P#####',
-    '#...############P#####',
-    '#####......M.....B.###',
-    '#####.....####.....###',
-    '#E.R...M..####.....###',
-    '#####.....############',
+    '#SF.##################',
+    '#...##################',
+    '#...##################',
+    '##.###################',
+    '##B###################',
+    '##.###################',
+    '#...#####...##########',
+    '#.B.....R.M.##########',
+    '#...#####...##########',
+    '###########D##########',
+    '#########....F########',
+    '#########..B..########',
+    '#########.....########',
+    '############P#########',
+    '############P#########',
+    '###......M....B.######',
+    '###.....####....######',
+    '#E.R..M.####....######',
+    '###.....##############',
     '######################',
   ],
-  // 開始時の向き（ラジアン）。-π/2 で東（地図の右）を向く
-  startYaw: -Math.PI / 2,
+  // 開始時の向き（ラジアン）。π で南（地図の下）を向く
+  startYaw: Math.PI,
   // 仕掛け。sensor は結晶を付ける壁（マスと、その東西南北どの面か）
   devices: [
-    { kind: 'door', cells: [[13, 5]], sensor: { cx: 12, cz: 4, side: 'S' } },
-    { kind: 'bridge', cells: [[16, 9], [16, 10]], sensor: { cx: 15, cz: 8, side: 'S' } },
+    { kind: 'door', cells: [[11, 10]], sensor: { cx: 10, cz: 9, side: 'S' } },
+    { kind: 'bridge', cells: [[12, 14], [12, 15]], sensor: { cx: 11, cz: 13, side: 'S' } },
   ],
   // そのマスに入ると1回だけ出るヒント
   hints: [
     { cx: 1, cz: 1, text: '左クリックでスライムを撃てます。壁に張り付くと光ります' },
-    { cx: 3, cz: 2, text: '岩は爆発で壊せます。同じ場所に5個重ねて、離れてください' },
-    { cx: 6, cz: 2, text: '蝶に触れると、タンクの残量と体力が回復します' },
-    { cx: 10, cz: 2, text: '敵にもスライムを5個くっつけると、敵ごと爆発します' },
-    { cx: 13, cz: 4, text: '壁の結晶は光に反応します。近くにスライムを付けると扉が開きます' },
-    { cx: 16, cz: 8, text: '結晶を光らせると足場が出ます。光が消えると足場は戻ります' },
+    { cx: 2, cz: 3, text: '黄色い泉に近づくと、タンクと体力が満タンに戻ります' },
+    { cx: 2, cz: 4, text: '蝶に触れると、タンクの残量と体力が回復します' },
+    { cx: 5, cz: 8, text: '岩は爆発で壊せます。同じ場所に5個重ねて、離れてください' },
+    { cx: 8, cz: 8, text: '敵にもスライムを5個くっつけると、敵ごと爆発します' },
+    { cx: 10, cz: 8, text: '黄色いスイッチにスライムを当てると、扉が開きます' },
+    { cx: 12, cz: 13, text: 'スイッチにスライムを当てると足場が出ます。溶けると足場は戻ります' },
   ],
 };
 
@@ -487,6 +524,7 @@ const G = {
   mapH: 0,           // 地図の縦のマス数
   rocks: [],         // 壊せる岩 { cx, cz, alive }
   devices: [],       // 仕掛け { kind, cells, sensorPos, sensorNormal, lit, open }
+  springs: [],       // 回復の泉 { x, z（溜まりの中心）, wallX, wallZ（壁の点）, nx, nz（壁から部屋への向き）, respawnX, respawnZ }
   player: null,      // プレイヤー
   shots: [],         // 飛んでいるスライム
   blobs: [],         // 張り付いたスライムのかたまり
@@ -633,6 +671,7 @@ function resetGame() {
   G.cells = [];
   G.rocks = [];
   G.devices = [];
+  G.springs = [];
   G.shots = [];
   G.blobs = [];
   G.enemies = [];
@@ -647,6 +686,7 @@ function resetGame() {
 
   let startX = 0;
   let startZ = 0;
+  const springCells = []; // 泉の印があったマス（地図を全部読んでから、どの壁に付けるか決める）
   // 地図の文字を1つずつ読んで、マスと登場物を作る
   for (let cz = 0; cz < G.mapH; cz++) {
     const row = [];
@@ -660,6 +700,7 @@ function resetGame() {
       if (ch === 'D') { type = 'D'; ceil = CONFIG.GATE_CEIL; }
       if (ch === 'P') { type = 'P'; }
       if (ch === 'E') { type = 'E'; }
+      if (ch === 'F') { springCells.push([cx, cz]); }
       if (ch === 'S') { startX = cellCenter(cx); startZ = cellCenter(cz); }
       if (ch === 'M') { G.enemies.push(makeEnemy(cellCenter(cx), cellCenter(cz))); }
       if (ch === 'B') {
@@ -670,6 +711,28 @@ function resetGame() {
       row.push({ type: type, ceil: ceil });
     }
     G.cells.push(row);
+  }
+
+  // 泉を作る。印のマスの4方向のうち、最初に見つかった岩壁の面に付ける
+  const sideNames = ['N', 'E', 'W', 'S'];
+  for (let i = 0; i < springCells.length; i++) {
+    const cx = springCells[i][0];
+    const cz = springCells[i][1];
+    for (let k = 0; k < sideNames.length; k++) {
+      const dir = SIDE_DIRS[sideNames[k]];
+      const nb = getCell(cx + dir.dx, cz + dir.dz);
+      if (nb !== null && nb.type !== '#') { continue; }
+      // 壁の点（マスの中心から、その面まで寄せた所）
+      const wallX = cellCenter(cx) + dir.dx * CONFIG.CELL / 2;
+      const wallZ = cellCenter(cz) + dir.dz * CONFIG.CELL / 2;
+      G.springs.push({
+        wallX: wallX, wallZ: wallZ,
+        nx: -dir.dx, nz: -dir.dz,
+        x: wallX - dir.dx * CONFIG.SPRING_POOL_OFFSET, z: wallZ - dir.dz * CONFIG.SPRING_POOL_OFFSET,
+        respawnX: wallX - dir.dx * CONFIG.SPRING_RESPAWN_OFFSET, respawnZ: wallZ - dir.dz * CONFIG.SPRING_RESPAWN_OFFSET,
+      });
+      break;
+    }
   }
 
   // 仕掛けを作る。結晶の位置は「マスの中心から、指定の面の壁の手前」まで寄せた所
@@ -702,6 +765,7 @@ function resetGame() {
     shotCooldown: 0,                 // 次の1発までの残り秒
     invuln: 0,                       // 体当たりを受けない残り秒
     safeX: startX, safeZ: startZ,    // 穴に落ちた時に戻す、最後に立っていた安全な場所
+    spring: null,                    // 最後に触れた泉（中間地点）。まだ触れていなければ null
   };
 }
 
@@ -899,9 +963,60 @@ function damagePlayer(amount, fromX, fromZ, knockback, ignoreInvuln) {
   emit('hurt', p.x, p.y, p.z, null);
   // 体力が尽きたら終わり（小数の誤差で 0 にならない場合に備えて、小さな幅で比べる）
   if (p.hp <= CONFIG.HP_EPSILON) {
-    p.hp = 0;
-    G.mode = 'dead';
-    emit('dead', p.x, p.y, p.z, null);
+    if (CONFIG.RESPAWN_AT_SPRING && p.spring !== null) {
+      // 泉に触れていれば、最初からではなく泉から満タンで再開する
+      respawnAtSpring();
+    } else {
+      p.hp = 0;
+      G.mode = 'dead';
+      emit('dead', p.x, p.y, p.z, null);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------
+// 回復の泉
+// ---------------------------------------------------------------------
+
+// 力尽きた時に、最後に触れた泉から満タンで再開する。岩や扉の状態はそのまま残す
+function respawnAtSpring() {
+  const p = G.player;
+  p.x = p.spring.respawnX;
+  p.z = p.spring.respawnZ;
+  p.y = 0;
+  p.vy = 0;
+  p.kx = 0;
+  p.kz = 0;
+  p.hp = CONFIG.HP_MAX;
+  p.ammo = CONFIG.TANK_MAX;
+  // 再開した直後にやられ直さないよう、飛んでいる弾を消し、敵を巣に戻す
+  G.shots = [];
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    e.x = e.homeX;
+    e.z = e.homeZ;
+    setEnemyState(e, 'idle', 0);
+  }
+  emit('respawn', p.x, p.y, p.z, null);
+}
+
+// 泉の更新。溜まりに近づくと残量と体力が満タンに戻り、その泉が中間地点になる
+function updateSprings() {
+  const p = G.player;
+  for (let i = 0; i < G.springs.length; i++) {
+    const sp = G.springs[i];
+    const dx = p.x - sp.x;
+    const dz = p.z - sp.z;
+    if (Math.sqrt(dx * dx + dz * dz) >= CONFIG.SPRING_RADIUS) { continue; }
+    p.spring = sp;
+    const needAmmo = p.ammo < CONFIG.TANK_MAX;
+    const needHp = p.hp < CONFIG.HP_MAX - CONFIG.HP_EPSILON;
+    // 満タンの時は何もしない（演出が鳴り続けないように）
+    if (needAmmo || needHp) {
+      p.ammo = CONFIG.TANK_MAX;
+      p.hp = CONFIG.HP_MAX;
+      emit('spring', sp.x, 0, sp.z, null);
+    }
   }
 }
 
@@ -992,8 +1107,14 @@ function updatePlayer(dt, input) {
     const cell = getCell(cx, cz);
     if (floor <= -CONFIG.PIT_DEPTH + CONFIG.PIT_LAND_EPSILON) {
       // 穴の底に着いた。ダメージを受けて、最後に立っていた安全な場所へ戻す
-      p.x = p.safeX;
-      p.z = p.safeZ;
+      if (CONFIG.RESPAWN_AT_SPRING && p.spring !== null) {
+        // 泉に触れていれば、最後に触れた泉（中間地点）から再開する
+        p.x = p.spring.respawnX;
+        p.z = p.spring.respawnZ;
+      } else {
+        p.x = p.safeX;
+        p.z = p.safeZ;
+      }
       p.y = 0;
       emit('fall', p.x, p.y, p.z, null);
       damagePlayer(CONFIG.PIT_FALL_DAMAGE, p.x, p.z, 0, true);
@@ -1385,7 +1506,7 @@ function someoneInCell(cx, cz) {
 function updateDevices(dt) {
   for (let i = 0; i < G.devices.length; i++) {
     const d = G.devices[i];
-    // 結晶の近くに光っているスライムがあるかを調べる
+    // スイッチにスライムが当たっているか（当たったと数える距離の中にあるか）を調べる
     let lit = false;
     for (let k = 0; k < G.blobs.length; k++) {
       const b = G.blobs[k];
@@ -1438,6 +1559,7 @@ function updateGame(dtRaw, input) {
   const dt = Math.min(dtRaw, CONFIG.MAX_DT);
   G.time += dt;
   updatePlayer(dt, input);
+  updateSprings();
   updateShots(dt);
   updateBlobs(dt);
   for (let i = 0; i < G.enemies.length; i++) {
@@ -1725,14 +1847,14 @@ function bootBrowser() {
 
   // 扉や足場の表面に付ける、光る線の材質を作る（仕掛けごとに明るさを変えるので個別に作る）
   function makeLineMat() {
-    return new THREE.MeshStandardMaterial({ color: 0x000000, emissive: VIEW.DEVICE_COLOR, emissiveIntensity: VIEW.SENSOR_DIM });
+    return new THREE.MeshStandardMaterial({ color: 0x000000, emissive: VIEW.COLOR_YELLOW, emissiveIntensity: VIEW.SENSOR_DIM });
   }
 
   // 仕掛けの見た目を作る
   const deviceViews = [];
   for (let i = 0; i < G.devices.length; i++) {
     const d = G.devices[i];
-    const view = { movers: [], lineMat: makeLineMat(), crystal: null, crystalMat: null, glow: null, baseY: 0, minX: 0, minZ: 0, lenX: 0, lenZ: 0 };
+    const view = { onMix: 0, movers: [], lineMat: makeLineMat(), crystal: null, crystalMat: null, glow: null, baseY: 0, minX: 0, minZ: 0, lenX: 0, lenZ: 0 };
     if (d.kind === 'door') {
       // 扉はマスをぴったり塞ぐ石の塊。開くと床の下へ沈む
       for (let k = 0; k < d.cells.length; k++) {
@@ -1806,7 +1928,7 @@ function bootBrowser() {
       snapTargets.push(slab);
     }
     // 結晶（光に反応する装置）
-    view.crystalMat = new THREE.MeshStandardMaterial({ color: 0x0a2a33, emissive: VIEW.DEVICE_COLOR, emissiveIntensity: VIEW.SENSOR_DIM, roughness: VIEW.CRYSTAL_ROUGHNESS, flatShading: true });
+    view.crystalMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: VIEW.COLOR_YELLOW, emissiveIntensity: VIEW.SENSOR_DIM, roughness: VIEW.CRYSTAL_ROUGHNESS, flatShading: true });
     view.crystal = new THREE.Mesh(new THREE.OctahedronGeometry(VIEW.SENSOR_SIZE), view.crystalMat);
     view.crystal.position.set(d.sensorPos.x, d.sensorPos.y, d.sensorPos.z);
     scene.add(view.crystal);
@@ -1844,7 +1966,7 @@ function bootBrowser() {
   // 結晶のにじみ
   for (let i = 0; i < deviceViews.length; i++) {
     const d = G.devices[i];
-    const glow = makeGlow(VIEW.DEVICE_COLOR, VIEW.GLOW_SIZE, 0);
+    const glow = makeGlow(VIEW.COLOR_YELLOW, VIEW.GLOW_SIZE, VIEW.SWITCH_GLOW_OPACITY);
     glow.position.set(d.sensorPos.x + d.sensorNormal.x * VIEW.GLOW_OFFSET, d.sensorPos.y, d.sensorPos.z + d.sensorNormal.z * VIEW.GLOW_OFFSET);
     scene.add(glow);
     deviceViews[i].glow = glow;
@@ -1869,6 +1991,69 @@ function bootBrowser() {
         // 面を通路のほうへ向ける
         plane.lookAt(cellCenter(cx), VIEW.EXIT_GLOW_H / 2, cellCenter(cz));
         scene.add(plane);
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------
+  // 回復の泉（壁の割れ目から流れ落ちて、床に溜まるドロドロのスライム）
+  // -------------------------------------------------------------------
+  const springMat = new THREE.MeshStandardMaterial({ color: VIEW.COLOR_YELLOW, emissive: VIEW.COLOR_YELLOW, emissiveIntensity: VIEW.SPRING_EMISSIVE, roughness: VIEW.SLIME_ROUGHNESS });
+  const springBall = new THREE.SphereGeometry(1, VIEW.SPHERE_SEGS_W, VIEW.SPHERE_SEGS_H);
+  const springViews = [];
+  for (let i = 0; i < G.springs.length; i++) {
+    const sp = G.springs[i];
+    // 壁沿いの横向き（壁の向きを90度回したもの）。かたまりを左右にずらすのに使う
+    const sideX = -sp.nz;
+    const sideZ = sp.nx;
+    // 流れの本体：壁に沿った縦長の丸い柱。壁に半分めり込ませて、岩肌の凸凹の隙間を見せない
+    const flow = new THREE.Mesh(springBall, springMat);
+    flow.scale.set(
+      VIEW.SPRING_FLOW_WIDTH / 2 * Math.abs(sideX) + VIEW.SPRING_FLOW_THICK * Math.abs(sp.nx),
+      VIEW.SPRING_FLOW_HEIGHT / 2,
+      VIEW.SPRING_FLOW_WIDTH / 2 * Math.abs(sideZ) + VIEW.SPRING_FLOW_THICK * Math.abs(sp.nz));
+    flow.position.set(sp.wallX, VIEW.SPRING_FLOW_HEIGHT / 2, sp.wallZ);
+    scene.add(flow);
+    // 床の溜まり：平たくつぶした球
+    const pool = new THREE.Mesh(springBall, springMat);
+    pool.scale.set(VIEW.SPRING_POOL_RADIUS, VIEW.SPRING_POOL_RADIUS * VIEW.SPRING_POOL_THICK, VIEW.SPRING_POOL_RADIUS);
+    pool.position.set(sp.x, 0, sp.z);
+    scene.add(pool);
+    // 流れの中をゆっくり落ちていくかたまり（位置は毎フレーム動かす）
+    const drips = [];
+    for (let k = 0; k < VIEW.SPRING_DRIP_COUNT; k++) {
+      const drip = new THREE.Mesh(springBall, springMat);
+      scene.add(drip);
+      drips.push(drip);
+    }
+    // 泉の光。スライム用の光とは別枠で、影は落とさない
+    const light = new THREE.PointLight(VIEW.COLOR_YELLOW, VIEW.SPRING_LIGHT_INTENSITY, VIEW.SPRING_LIGHT_RANGE, 2);
+    light.position.set(sp.x, VIEW.SPRING_LIGHT_HEIGHT, sp.z);
+    scene.add(light);
+    const glow = makeGlow(VIEW.COLOR_YELLOW, VIEW.SPRING_GLOW_SIZE, VIEW.GLOW_OPACITY);
+    glow.position.set(sp.x, VIEW.SPRING_LIGHT_HEIGHT, sp.z);
+    scene.add(glow);
+    springViews.push({ drips: drips, sideX: sideX, sideZ: sideZ });
+  }
+
+  // 泉の流れを動かす。かたまりが上から下へ落ち、下に着いたら上へ戻る、を繰り返す
+  function syncSprings() {
+    for (let i = 0; i < G.springs.length; i++) {
+      const sp = G.springs[i];
+      const v = springViews[i];
+      for (let k = 0; k < v.drips.length; k++) {
+        // 0（上）〜1（下）の進み具合。かたまりごとに等間隔でずらす
+        const raw = G.time * VIEW.SPRING_FLOW_SPEED / VIEW.SPRING_FLOW_HEIGHT + k / v.drips.length;
+        const t = raw - Math.floor(raw);
+        // 左右のずれは、かたまりごとに決まった値（毎回同じ並びになる）
+        const sway = (hash2(k, i) * 2 - 1) * VIEW.SPRING_DRIP_SWAY;
+        // 下へ行くほど縦に伸ばして、どろっと垂れる感じを出す
+        const size = VIEW.SPRING_DRIP_SIZE / 2;
+        v.drips[k].scale.set(size, size * (1 + t), size);
+        v.drips[k].position.set(
+          sp.wallX + v.sideX * sway + sp.nx * VIEW.SPRING_FLOW_THICK * (1 + t),
+          VIEW.SPRING_FLOW_HEIGHT * (1 - t),
+          sp.wallZ + v.sideZ * sway + sp.nz * VIEW.SPRING_FLOW_THICK * (1 + t));
       }
     }
   }
@@ -2476,6 +2661,11 @@ function bootBrowser() {
         playSound('windup');
       } else if (ev.type === 'device') {
         playSound('device');
+      } else if (ev.type === 'spring') {
+        spawnBurst(ev.x, VIEW.SPRING_LIGHT_HEIGHT, ev.z, VIEW.SPRING_BURST_COUNT, VIEW.SPRING_BURST_SPEED, VIEW.COLOR_YELLOW, VIEW.SPRING_BURST_LIFE);
+        playSound('spring');
+      } else if (ev.type === 'respawn') {
+        playSound('respawn');
       } else if (ev.type === 'clear') {
         playSound('clear');
       }
@@ -2486,6 +2676,9 @@ function bootBrowser() {
   // -------------------------------------------------------------------
   // 仕掛けと岩の見た目
   // -------------------------------------------------------------------
+  const switchOffColor = new THREE.Color(VIEW.COLOR_YELLOW); // スイッチが入っていない時の色（スライムと同じ黄色）
+  const switchOnColor = new THREE.Color(VIEW.DEVICE_COLOR);   // スイッチが入っている時の色（青）
+  const switchColor = new THREE.Color();                      // いまの色（計算用）
   function syncWorld(dt) {
     for (let i = 0; i < G.rocks.length; i++) {
       rockViews[i].visible = G.rocks[i].alive;
@@ -2512,15 +2705,22 @@ function bootBrowser() {
           slab.position.set(v.minX + v.lenX * s / 2, -VIEW.BRIDGE_THICK / 2, v.minZ + v.lenZ / 2);
         }
       }
-      // 結晶と模様は、光を受けている間だけ強く光る
-      let glowTarget = VIEW.SENSOR_DIM;
-      if (d.lit) { glowTarget = VIEW.SENSOR_BRIGHT; }
-      const rate = Math.min(1, VIEW.LIGHT_FADE_RATE * dt);
-      v.crystalMat.emissiveIntensity += (glowTarget - v.crystalMat.emissiveIntensity) * rate;
-      v.lineMat.emissiveIntensity = v.crystalMat.emissiveIntensity;
+      // スイッチと模様の色。普段はスライムと同じ黄色で、スライムが当たっている間は青になる。
+      // onMix は 0（黄色）〜1（青）で、急に切り替わらないよう少しずつ寄せる
+      let mixTarget = 0;
+      if (d.lit) { mixTarget = 1; }
+      v.onMix += (mixTarget - v.onMix) * Math.min(1, VIEW.SWITCH_COLOR_RATE * dt);
+      switchColor.copy(switchOffColor).lerp(switchOnColor, v.onMix);
+      // 明るさ。黄色の間は「ここに当てる」と分かるよう、ゆっくり明滅させる。青になるほど明滅を止めて強く光らせる
+      const pulse = 1 - VIEW.SWITCH_PULSE_DEPTH * (0.5 + 0.5 * Math.sin(G.time * VIEW.SWITCH_PULSE_SPEED));
+      const offBright = VIEW.SENSOR_DIM * pulse;
+      const bright = offBright + (VIEW.SENSOR_BRIGHT - offBright) * v.onMix;
+      v.crystalMat.emissive.copy(switchColor);
+      v.crystalMat.emissiveIntensity = bright;
+      v.lineMat.emissive.copy(switchColor);
+      v.lineMat.emissiveIntensity = bright;
       v.crystal.rotation.y += VIEW.SENSOR_SPIN * dt;
-      // にじみの濃さは、発光の強さを 0〜1 に直したもの
-      v.glow.material.opacity = VIEW.GLOW_OPACITY * (v.crystalMat.emissiveIntensity - VIEW.SENSOR_DIM) / (VIEW.SENSOR_BRIGHT - VIEW.SENSOR_DIM);
+      v.glow.material.color.copy(switchColor);
     }
   }
 
@@ -2768,6 +2968,7 @@ function bootBrowser() {
     }
 
     syncWorld(dt);
+    syncSprings();
     syncBlobs(dt);
     syncShots();
     syncEnemies();

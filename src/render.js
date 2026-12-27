@@ -263,14 +263,14 @@ function bootBrowser() {
 
   // 扉や足場の表面に付ける、光る線の材質を作る（仕掛けごとに明るさを変えるので個別に作る）
   function makeLineMat() {
-    return new THREE.MeshStandardMaterial({ color: 0x000000, emissive: VIEW.DEVICE_COLOR, emissiveIntensity: VIEW.SENSOR_DIM });
+    return new THREE.MeshStandardMaterial({ color: 0x000000, emissive: VIEW.COLOR_YELLOW, emissiveIntensity: VIEW.SENSOR_DIM });
   }
 
   // 仕掛けの見た目を作る
   const deviceViews = [];
   for (let i = 0; i < G.devices.length; i++) {
     const d = G.devices[i];
-    const view = { movers: [], lineMat: makeLineMat(), crystal: null, crystalMat: null, glow: null, baseY: 0, minX: 0, minZ: 0, lenX: 0, lenZ: 0 };
+    const view = { onMix: 0, movers: [], lineMat: makeLineMat(), crystal: null, crystalMat: null, glow: null, baseY: 0, minX: 0, minZ: 0, lenX: 0, lenZ: 0 };
     if (d.kind === 'door') {
       // 扉はマスをぴったり塞ぐ石の塊。開くと床の下へ沈む
       for (let k = 0; k < d.cells.length; k++) {
@@ -344,7 +344,7 @@ function bootBrowser() {
       snapTargets.push(slab);
     }
     // 結晶（光に反応する装置）
-    view.crystalMat = new THREE.MeshStandardMaterial({ color: 0x0a2a33, emissive: VIEW.DEVICE_COLOR, emissiveIntensity: VIEW.SENSOR_DIM, roughness: VIEW.CRYSTAL_ROUGHNESS, flatShading: true });
+    view.crystalMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: VIEW.COLOR_YELLOW, emissiveIntensity: VIEW.SENSOR_DIM, roughness: VIEW.CRYSTAL_ROUGHNESS, flatShading: true });
     view.crystal = new THREE.Mesh(new THREE.OctahedronGeometry(VIEW.SENSOR_SIZE), view.crystalMat);
     view.crystal.position.set(d.sensorPos.x, d.sensorPos.y, d.sensorPos.z);
     scene.add(view.crystal);
@@ -382,7 +382,7 @@ function bootBrowser() {
   // 結晶のにじみ
   for (let i = 0; i < deviceViews.length; i++) {
     const d = G.devices[i];
-    const glow = makeGlow(VIEW.DEVICE_COLOR, VIEW.GLOW_SIZE, 0);
+    const glow = makeGlow(VIEW.COLOR_YELLOW, VIEW.GLOW_SIZE, VIEW.SWITCH_GLOW_OPACITY);
     glow.position.set(d.sensorPos.x + d.sensorNormal.x * VIEW.GLOW_OFFSET, d.sensorPos.y, d.sensorPos.z + d.sensorNormal.z * VIEW.GLOW_OFFSET);
     scene.add(glow);
     deviceViews[i].glow = glow;
@@ -407,6 +407,69 @@ function bootBrowser() {
         // 面を通路のほうへ向ける
         plane.lookAt(cellCenter(cx), VIEW.EXIT_GLOW_H / 2, cellCenter(cz));
         scene.add(plane);
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------
+  // 回復の泉（壁の割れ目から流れ落ちて、床に溜まるドロドロのスライム）
+  // -------------------------------------------------------------------
+  const springMat = new THREE.MeshStandardMaterial({ color: VIEW.COLOR_YELLOW, emissive: VIEW.COLOR_YELLOW, emissiveIntensity: VIEW.SPRING_EMISSIVE, roughness: VIEW.SLIME_ROUGHNESS });
+  const springBall = new THREE.SphereGeometry(1, VIEW.SPHERE_SEGS_W, VIEW.SPHERE_SEGS_H);
+  const springViews = [];
+  for (let i = 0; i < G.springs.length; i++) {
+    const sp = G.springs[i];
+    // 壁沿いの横向き（壁の向きを90度回したもの）。かたまりを左右にずらすのに使う
+    const sideX = -sp.nz;
+    const sideZ = sp.nx;
+    // 流れの本体：壁に沿った縦長の丸い柱。壁に半分めり込ませて、岩肌の凸凹の隙間を見せない
+    const flow = new THREE.Mesh(springBall, springMat);
+    flow.scale.set(
+      VIEW.SPRING_FLOW_WIDTH / 2 * Math.abs(sideX) + VIEW.SPRING_FLOW_THICK * Math.abs(sp.nx),
+      VIEW.SPRING_FLOW_HEIGHT / 2,
+      VIEW.SPRING_FLOW_WIDTH / 2 * Math.abs(sideZ) + VIEW.SPRING_FLOW_THICK * Math.abs(sp.nz));
+    flow.position.set(sp.wallX, VIEW.SPRING_FLOW_HEIGHT / 2, sp.wallZ);
+    scene.add(flow);
+    // 床の溜まり：平たくつぶした球
+    const pool = new THREE.Mesh(springBall, springMat);
+    pool.scale.set(VIEW.SPRING_POOL_RADIUS, VIEW.SPRING_POOL_RADIUS * VIEW.SPRING_POOL_THICK, VIEW.SPRING_POOL_RADIUS);
+    pool.position.set(sp.x, 0, sp.z);
+    scene.add(pool);
+    // 流れの中をゆっくり落ちていくかたまり（位置は毎フレーム動かす）
+    const drips = [];
+    for (let k = 0; k < VIEW.SPRING_DRIP_COUNT; k++) {
+      const drip = new THREE.Mesh(springBall, springMat);
+      scene.add(drip);
+      drips.push(drip);
+    }
+    // 泉の光。スライム用の光とは別枠で、影は落とさない
+    const light = new THREE.PointLight(VIEW.COLOR_YELLOW, VIEW.SPRING_LIGHT_INTENSITY, VIEW.SPRING_LIGHT_RANGE, 2);
+    light.position.set(sp.x, VIEW.SPRING_LIGHT_HEIGHT, sp.z);
+    scene.add(light);
+    const glow = makeGlow(VIEW.COLOR_YELLOW, VIEW.SPRING_GLOW_SIZE, VIEW.GLOW_OPACITY);
+    glow.position.set(sp.x, VIEW.SPRING_LIGHT_HEIGHT, sp.z);
+    scene.add(glow);
+    springViews.push({ drips: drips, sideX: sideX, sideZ: sideZ });
+  }
+
+  // 泉の流れを動かす。かたまりが上から下へ落ち、下に着いたら上へ戻る、を繰り返す
+  function syncSprings() {
+    for (let i = 0; i < G.springs.length; i++) {
+      const sp = G.springs[i];
+      const v = springViews[i];
+      for (let k = 0; k < v.drips.length; k++) {
+        // 0（上）〜1（下）の進み具合。かたまりごとに等間隔でずらす
+        const raw = G.time * VIEW.SPRING_FLOW_SPEED / VIEW.SPRING_FLOW_HEIGHT + k / v.drips.length;
+        const t = raw - Math.floor(raw);
+        // 左右のずれは、かたまりごとに決まった値（毎回同じ並びになる）
+        const sway = (hash2(k, i) * 2 - 1) * VIEW.SPRING_DRIP_SWAY;
+        // 下へ行くほど縦に伸ばして、どろっと垂れる感じを出す
+        const size = VIEW.SPRING_DRIP_SIZE / 2;
+        v.drips[k].scale.set(size, size * (1 + t), size);
+        v.drips[k].position.set(
+          sp.wallX + v.sideX * sway + sp.nx * VIEW.SPRING_FLOW_THICK * (1 + t),
+          VIEW.SPRING_FLOW_HEIGHT * (1 - t),
+          sp.wallZ + v.sideZ * sway + sp.nz * VIEW.SPRING_FLOW_THICK * (1 + t));
       }
     }
   }
@@ -1014,6 +1077,11 @@ function bootBrowser() {
         playSound('windup');
       } else if (ev.type === 'device') {
         playSound('device');
+      } else if (ev.type === 'spring') {
+        spawnBurst(ev.x, VIEW.SPRING_LIGHT_HEIGHT, ev.z, VIEW.SPRING_BURST_COUNT, VIEW.SPRING_BURST_SPEED, VIEW.COLOR_YELLOW, VIEW.SPRING_BURST_LIFE);
+        playSound('spring');
+      } else if (ev.type === 'respawn') {
+        playSound('respawn');
       } else if (ev.type === 'clear') {
         playSound('clear');
       }
@@ -1024,6 +1092,9 @@ function bootBrowser() {
   // -------------------------------------------------------------------
   // 仕掛けと岩の見た目
   // -------------------------------------------------------------------
+  const switchOffColor = new THREE.Color(VIEW.COLOR_YELLOW); // スイッチが入っていない時の色（スライムと同じ黄色）
+  const switchOnColor = new THREE.Color(VIEW.DEVICE_COLOR);   // スイッチが入っている時の色（青）
+  const switchColor = new THREE.Color();                      // いまの色（計算用）
   function syncWorld(dt) {
     for (let i = 0; i < G.rocks.length; i++) {
       rockViews[i].visible = G.rocks[i].alive;
@@ -1050,15 +1121,22 @@ function bootBrowser() {
           slab.position.set(v.minX + v.lenX * s / 2, -VIEW.BRIDGE_THICK / 2, v.minZ + v.lenZ / 2);
         }
       }
-      // 結晶と模様は、光を受けている間だけ強く光る
-      let glowTarget = VIEW.SENSOR_DIM;
-      if (d.lit) { glowTarget = VIEW.SENSOR_BRIGHT; }
-      const rate = Math.min(1, VIEW.LIGHT_FADE_RATE * dt);
-      v.crystalMat.emissiveIntensity += (glowTarget - v.crystalMat.emissiveIntensity) * rate;
-      v.lineMat.emissiveIntensity = v.crystalMat.emissiveIntensity;
+      // スイッチと模様の色。普段はスライムと同じ黄色で、スライムが当たっている間は青になる。
+      // onMix は 0（黄色）〜1（青）で、急に切り替わらないよう少しずつ寄せる
+      let mixTarget = 0;
+      if (d.lit) { mixTarget = 1; }
+      v.onMix += (mixTarget - v.onMix) * Math.min(1, VIEW.SWITCH_COLOR_RATE * dt);
+      switchColor.copy(switchOffColor).lerp(switchOnColor, v.onMix);
+      // 明るさ。黄色の間は「ここに当てる」と分かるよう、ゆっくり明滅させる。青になるほど明滅を止めて強く光らせる
+      const pulse = 1 - VIEW.SWITCH_PULSE_DEPTH * (0.5 + 0.5 * Math.sin(G.time * VIEW.SWITCH_PULSE_SPEED));
+      const offBright = VIEW.SENSOR_DIM * pulse;
+      const bright = offBright + (VIEW.SENSOR_BRIGHT - offBright) * v.onMix;
+      v.crystalMat.emissive.copy(switchColor);
+      v.crystalMat.emissiveIntensity = bright;
+      v.lineMat.emissive.copy(switchColor);
+      v.lineMat.emissiveIntensity = bright;
       v.crystal.rotation.y += VIEW.SENSOR_SPIN * dt;
-      // にじみの濃さは、発光の強さを 0〜1 に直したもの
-      v.glow.material.opacity = VIEW.GLOW_OPACITY * (v.crystalMat.emissiveIntensity - VIEW.SENSOR_DIM) / (VIEW.SENSOR_BRIGHT - VIEW.SENSOR_DIM);
+      v.glow.material.color.copy(switchColor);
     }
   }
 
@@ -1306,6 +1384,7 @@ function bootBrowser() {
     }
 
     syncWorld(dt);
+    syncSprings();
     syncBlobs(dt);
     syncShots();
     syncEnemies();

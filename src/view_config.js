@@ -82,16 +82,39 @@ const VIEW = {
   DEBRIS_COLOR: 0x9a8570,        // 破片の色
 
   // ---- 仕掛け ----
-  DEVICE_COLOR: 0x35e0ff,        // 結晶と、扉・足場の模様の色
+  DEVICE_COLOR: 0x2a8cff,        // スイッチが入っている時の、スイッチと扉・足場の模様の色（青）
   DEVICE_STONE_COLOR: 0x3a3d44,  // 扉・足場の石の色
-  SENSOR_SIZE: 0.3,              // 結晶の大きさ（m）
-  SENSOR_DIM: 0.5,               // 光を受けていない時の結晶の発光の強さ
-  SENSOR_BRIGHT: 2.2,            // 光を受けている時の結晶の発光の強さ
+  SENSOR_SIZE: 0.5,              // スイッチの大きさ（m）
+  SENSOR_DIM: 1.6,               // スイッチが入っていない時（黄色）の発光の強さ
+  SWITCH_PULSE_SPEED: 3,         // 入っていないスイッチが明滅する速さ（ラジアン/秒）
+  SWITCH_PULSE_DEPTH: 0.5,       // 明滅の深さ（0 で明滅なし、1 で消えるまで暗くなる）
+  SWITCH_GLOW_OPACITY: 0.5,      // スイッチのにじみの濃さ
+  SWITCH_COLOR_RATE: 5,          // 黄色から青へ色が変わる素早さ
+  SENSOR_BRIGHT: 1.6,            // スイッチが入っている時（青）の発光の強さ
   SENSOR_SPIN: 0.8,              // 結晶が回る速さ（ラジアン/秒）
   DOOR_LINE_WIDTH: 0.12,         // 扉の光る模様の線の太さ（m）
   DOOR_LINE_INSET: 0.6,          // 模様を扉のふちから内側に寄せる量（m）
   BRIDGE_THICK: 0.35,            // 足場の厚み（m）
   DOOR_SINK_EXTRA: 0.5,          // 扉が開ききった時に、床より余分に沈める量（m）
+
+  // ---- 回復の泉 ----
+  SPRING_LIGHT_INTENSITY: 18,    // 泉の光の強さ
+  SPRING_LIGHT_RANGE: 12,        // 泉の光が届く距離（m）
+  SPRING_LIGHT_HEIGHT: 1.2,      // 泉の光源の高さ（m）
+  SPRING_POOL_RADIUS: 1.0,       // 床の溜まりの半径（m）
+  SPRING_POOL_THICK: 0.12,       // 溜まりの厚みの割合（1 で球）
+  SPRING_FLOW_HEIGHT: 2.6,       // スライムが流れ出る割れ目の高さ（m）
+  SPRING_FLOW_WIDTH: 0.55,       // 流れの幅（m）
+  SPRING_FLOW_THICK: 0.22,       // 流れの厚み（m）
+  SPRING_FLOW_SPEED: 0.7,        // 流れ落ちる速さ（m/秒）。小さいほどドロドロに見える
+  SPRING_DRIP_COUNT: 7,          // 流れの中を落ちていくかたまりの数
+  SPRING_DRIP_SIZE: 0.3,         // 流れの中のかたまりの大きさ（m）
+  SPRING_DRIP_SWAY: 0.12,        // かたまりが左右にずれる幅（m）
+  SPRING_EMISSIVE: 1.3,          // 泉のスライムの発光の強さ
+  SPRING_GLOW_SIZE: 4,           // 泉のにじみの大きさ（m）
+  SPRING_BURST_COUNT: 40,        // 回復した時に散る粒の数
+  SPRING_BURST_SPEED: 3,         // 回復した時の粒の速さ（m/秒）
+  SPRING_BURST_LIFE: 0.9,        // 回復した時の粒が消えるまでの秒数
 
   // ---- 出口 ----
   EXIT_COLOR: 0xbfe4ff,          // 出口から差す外の光の色
@@ -209,6 +232,8 @@ const VIEW = {
     empty: [{ kind: 'square', from: 140, to: 110, sec: 0.07, vol: 0.2 }],
     windup: [{ kind: 'sawtooth', from: 90, to: 160, sec: 0.4, vol: 0.3 }],
     device: [{ kind: 'triangle', from: 440, to: 660, sec: 0.4, vol: 0.35 }],
+    spring: [{ kind: 'sine', from: 520, to: 1040, sec: 0.5, vol: 0.4 }, { kind: 'sine', from: 780, to: 1560, sec: 0.7, vol: 0.25 }],
+    respawn: [{ kind: 'sine', from: 300, to: 600, sec: 0.6, vol: 0.4 }],
     clear: [{ kind: 'sine', from: 660, to: 990, sec: 0.5, vol: 0.4 }],
   },
 };

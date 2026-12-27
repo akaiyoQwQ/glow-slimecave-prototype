@@ -92,7 +92,7 @@ const CONFIG = {
   ENEMY_TOUCH_MARGIN: 0.1,       // 体当たりが当たる距離の余裕（m）
 
   // ---- 仕掛け ----
-  SENSOR_RADIUS: 2.2,            // 結晶が光に反応する距離（m）。この中にスライムがあると作動
+  SENSOR_RADIUS: 1.0,            // スイッチにスライムが「当たった」と数える距離（m）。この中にスライムがあると作動
   SENSOR_HEIGHT: 1.9,            // 結晶の高さ（m）
   SENSOR_INSET: 0.3,             // 結晶を壁から手前に出す量（m）
   DEVICE_MOVE_SEC: 1.2,          // 扉や足場が動ききるまでの秒数
@@ -100,6 +100,12 @@ const CONFIG = {
   PIT_DEPTH: 6,                  // 穴の深さ（m）
   PIT_LAND_EPSILON: 0.01,        // 穴の底に着いたかを比べる時の誤差の許し幅（m）
   PIT_SAFE_MARGIN: 1.5,          // 穴に落ちた後に戻す場所を、穴のふちからどれだけ離すか（m）。近いと戻った直後にまた落ちる
+
+  // ---- 回復の泉 ----
+  SPRING_RADIUS: 2.0,            // 泉の溜まりからこの距離以内に入ると回復する（m）
+  SPRING_POOL_OFFSET: 0.9,       // 溜まりの中心を壁からどれだけ離すか（m）
+  SPRING_RESPAWN_OFFSET: 1.4,    // 泉から再開する時に立つ位置を、壁からどれだけ離すか（m）
+  RESPAWN_AT_SPRING: true,       // 最後に触れた泉から再開するか（false で、穴はふちへ戻り、力尽きたら最初から）
 
   // ---- 洞窟の形 ----
   CELL: 4,                       // 地図の1マスの大きさ（m）
@@ -126,42 +132,48 @@ CONFIG.PIT_FALL_DAMAGE = CONFIG.ENEMY_TACKLE_DAMAGE;            // 穴に落ち�
 // ---------------------------------------------------------------------
 // ステージのデータ（地図は「絵のデータ」と同じ扱いの配置データ）
 // # 岩壁  . 通路  S 開始  E 出口  R 壊せる岩  D 光で開く扉
-// P 穴（足場が出る所）  B 蝶の巣  M 敵
+// P 穴（足場が出る所）  B 蝶の巣  M 敵  F 回復の泉（そのマスの岩壁の面に付く）
 // ---------------------------------------------------------------------
 const STAGE = {
   map: [
     '######################',
-    '#S..#######....#######',
-    '#...R..B.......#######',
-    '#...#######..M.#######',
-    '##.########....#######',
-    '##B##########D########',
-    '##.##########.....####',
-    '##R##########..B..####',
-    '#...#########.....####',
-    '#.B.############P#####',
-    '#...############P#####',
-    '#####......M.....B.###',
-    '#####.....####.....###',
-    '#E.R...M..####.....###',
-    '#####.....############',
+    '#SF.##################',
+    '#...##################',
+    '#...##################',
+    '##.###################',
+    '##B###################',
+    '##.###################',
+    '#...#####...##########',
+    '#.B.....R.M.##########',
+    '#...#####...##########',
+    '###########D##########',
+    '#########....F########',
+    '#########..B..########',
+    '#########.....########',
+    '############P#########',
+    '############P#########',
+    '###......M....B.######',
+    '###.....####....######',
+    '#E.R..M.####....######',
+    '###.....##############',
     '######################',
   ],
-  // 開始時の向き（ラジアン）。-π/2 で東（地図の右）を向く
-  startYaw: -Math.PI / 2,
+  // 開始時の向き（ラジアン）。π で南（地図の下）を向く
+  startYaw: Math.PI,
   // 仕掛け。sensor は結晶を付ける壁（マスと、その東西南北どの面か）
   devices: [
-    { kind: 'door', cells: [[13, 5]], sensor: { cx: 12, cz: 4, side: 'S' } },
-    { kind: 'bridge', cells: [[16, 9], [16, 10]], sensor: { cx: 15, cz: 8, side: 'S' } },
+    { kind: 'door', cells: [[11, 10]], sensor: { cx: 10, cz: 9, side: 'S' } },
+    { kind: 'bridge', cells: [[12, 14], [12, 15]], sensor: { cx: 11, cz: 13, side: 'S' } },
   ],
   // そのマスに入ると1回だけ出るヒント
   hints: [
     { cx: 1, cz: 1, text: '左クリックでスライムを撃てます。壁に張り付くと光ります' },
-    { cx: 3, cz: 2, text: '岩は爆発で壊せます。同じ場所に5個重ねて、離れてください' },
-    { cx: 6, cz: 2, text: '蝶に触れると、タンクの残量と体力が回復します' },
-    { cx: 10, cz: 2, text: '敵にもスライムを5個くっつけると、敵ごと爆発します' },
-    { cx: 13, cz: 4, text: '壁の結晶は光に反応します。近くにスライムを付けると扉が開きます' },
-    { cx: 16, cz: 8, text: '結晶を光らせると足場が出ます。光が消えると足場は戻ります' },
+    { cx: 2, cz: 3, text: '黄色い泉に近づくと、タンクと体力が満タンに戻ります' },
+    { cx: 2, cz: 4, text: '蝶に触れると、タンクの残量と体力が回復します' },
+    { cx: 5, cz: 8, text: '岩は爆発で壊せます。同じ場所に5個重ねて、離れてください' },
+    { cx: 8, cz: 8, text: '敵にもスライムを5個くっつけると、敵ごと爆発します' },
+    { cx: 10, cz: 8, text: '黄色いスイッチにスライムを当てると、扉が開きます' },
+    { cx: 12, cz: 13, text: 'スイッチにスライムを当てると足場が出ます。溶けると足場は戻ります' },
   ],
 };
 
@@ -204,6 +216,7 @@ const G = {
   mapH: 0,           // 地図の縦のマス数
   rocks: [],         // 壊せる岩 { cx, cz, alive }
   devices: [],       // 仕掛け { kind, cells, sensorPos, sensorNormal, lit, open }
+  springs: [],       // 回復の泉 { x, z（溜まりの中心）, wallX, wallZ（壁の点）, nx, nz（壁から部屋への向き）, respawnX, respawnZ }
   player: null,      // プレイヤー
   shots: [],         // 飛んでいるスライム
   blobs: [],         // 張り付いたスライムのかたまり
@@ -350,6 +363,7 @@ function resetGame() {
   G.cells = [];
   G.rocks = [];
   G.devices = [];
+  G.springs = [];
   G.shots = [];
   G.blobs = [];
   G.enemies = [];
@@ -364,6 +378,7 @@ function resetGame() {
 
   let startX = 0;
   let startZ = 0;
+  const springCells = []; // 泉の印があったマス（地図を全部読んでから、どの壁に付けるか決める）
   // 地図の文字を1つずつ読んで、マスと登場物を作る
   for (let cz = 0; cz < G.mapH; cz++) {
     const row = [];
@@ -377,6 +392,7 @@ function resetGame() {
       if (ch === 'D') { type = 'D'; ceil = CONFIG.GATE_CEIL; }
       if (ch === 'P') { type = 'P'; }
       if (ch === 'E') { type = 'E'; }
+      if (ch === 'F') { springCells.push([cx, cz]); }
       if (ch === 'S') { startX = cellCenter(cx); startZ = cellCenter(cz); }
       if (ch === 'M') { G.enemies.push(makeEnemy(cellCenter(cx), cellCenter(cz))); }
       if (ch === 'B') {
@@ -387,6 +403,28 @@ function resetGame() {
       row.push({ type: type, ceil: ceil });
     }
     G.cells.push(row);
+  }
+
+  // 泉を作る。印のマスの4方向のうち、最初に見つかった岩壁の面に付ける
+  const sideNames = ['N', 'E', 'W', 'S'];
+  for (let i = 0; i < springCells.length; i++) {
+    const cx = springCells[i][0];
+    const cz = springCells[i][1];
+    for (let k = 0; k < sideNames.length; k++) {
+      const dir = SIDE_DIRS[sideNames[k]];
+      const nb = getCell(cx + dir.dx, cz + dir.dz);
+      if (nb !== null && nb.type !== '#') { continue; }
+      // 壁の点（マスの中心から、その面まで寄せた所）
+      const wallX = cellCenter(cx) + dir.dx * CONFIG.CELL / 2;
+      const wallZ = cellCenter(cz) + dir.dz * CONFIG.CELL / 2;
+      G.springs.push({
+        wallX: wallX, wallZ: wallZ,
+        nx: -dir.dx, nz: -dir.dz,
+        x: wallX - dir.dx * CONFIG.SPRING_POOL_OFFSET, z: wallZ - dir.dz * CONFIG.SPRING_POOL_OFFSET,
+        respawnX: wallX - dir.dx * CONFIG.SPRING_RESPAWN_OFFSET, respawnZ: wallZ - dir.dz * CONFIG.SPRING_RESPAWN_OFFSET,
+      });
+      break;
+    }
   }
 
   // 仕掛けを作る。結晶の位置は「マスの中心から、指定の面の壁の手前」まで寄せた所
@@ -419,6 +457,7 @@ function resetGame() {
     shotCooldown: 0,                 // 次の1発までの残り秒
     invuln: 0,                       // 体当たりを受けない残り秒
     safeX: startX, safeZ: startZ,    // 穴に落ちた時に戻す、最後に立っていた安全な場所
+    spring: null,                    // 最後に触れた泉（中間地点）。まだ触れていなければ null
   };
 }
 
@@ -616,9 +655,60 @@ function damagePlayer(amount, fromX, fromZ, knockback, ignoreInvuln) {
   emit('hurt', p.x, p.y, p.z, null);
   // 体力が尽きたら終わり（小数の誤差で 0 にならない場合に備えて、小さな幅で比べる）
   if (p.hp <= CONFIG.HP_EPSILON) {
-    p.hp = 0;
-    G.mode = 'dead';
-    emit('dead', p.x, p.y, p.z, null);
+    if (CONFIG.RESPAWN_AT_SPRING && p.spring !== null) {
+      // 泉に触れていれば、最初からではなく泉から満タンで再開する
+      respawnAtSpring();
+    } else {
+      p.hp = 0;
+      G.mode = 'dead';
+      emit('dead', p.x, p.y, p.z, null);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------
+// 回復の泉
+// ---------------------------------------------------------------------
+
+// 力尽きた時に、最後に触れた泉から満タンで再開する。岩や扉の状態はそのまま残す
+function respawnAtSpring() {
+  const p = G.player;
+  p.x = p.spring.respawnX;
+  p.z = p.spring.respawnZ;
+  p.y = 0;
+  p.vy = 0;
+  p.kx = 0;
+  p.kz = 0;
+  p.hp = CONFIG.HP_MAX;
+  p.ammo = CONFIG.TANK_MAX;
+  // 再開した直後にやられ直さないよう、飛んでいる弾を消し、敵を巣に戻す
+  G.shots = [];
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    e.x = e.homeX;
+    e.z = e.homeZ;
+    setEnemyState(e, 'idle', 0);
+  }
+  emit('respawn', p.x, p.y, p.z, null);
+}
+
+// 泉の更新。溜まりに近づくと残量と体力が満タンに戻り、その泉が中間地点になる
+function updateSprings() {
+  const p = G.player;
+  for (let i = 0; i < G.springs.length; i++) {
+    const sp = G.springs[i];
+    const dx = p.x - sp.x;
+    const dz = p.z - sp.z;
+    if (Math.sqrt(dx * dx + dz * dz) >= CONFIG.SPRING_RADIUS) { continue; }
+    p.spring = sp;
+    const needAmmo = p.ammo < CONFIG.TANK_MAX;
+    const needHp = p.hp < CONFIG.HP_MAX - CONFIG.HP_EPSILON;
+    // 満タンの時は何もしない（演出が鳴り続けないように）
+    if (needAmmo || needHp) {
+      p.ammo = CONFIG.TANK_MAX;
+      p.hp = CONFIG.HP_MAX;
+      emit('spring', sp.x, 0, sp.z, null);
+    }
   }
 }
 
@@ -709,8 +799,14 @@ function updatePlayer(dt, input) {
     const cell = getCell(cx, cz);
     if (floor <= -CONFIG.PIT_DEPTH + CONFIG.PIT_LAND_EPSILON) {
       // 穴の底に着いた。ダメージを受けて、最後に立っていた安全な場所へ戻す
-      p.x = p.safeX;
-      p.z = p.safeZ;
+      if (CONFIG.RESPAWN_AT_SPRING && p.spring !== null) {
+        // 泉に触れていれば、最後に触れた泉（中間地点）から再開する
+        p.x = p.spring.respawnX;
+        p.z = p.spring.respawnZ;
+      } else {
+        p.x = p.safeX;
+        p.z = p.safeZ;
+      }
       p.y = 0;
       emit('fall', p.x, p.y, p.z, null);
       damagePlayer(CONFIG.PIT_FALL_DAMAGE, p.x, p.z, 0, true);
@@ -1102,7 +1198,7 @@ function someoneInCell(cx, cz) {
 function updateDevices(dt) {
   for (let i = 0; i < G.devices.length; i++) {
     const d = G.devices[i];
-    // 結晶の近くに光っているスライムがあるかを調べる
+    // スイッチにスライムが当たっているか（当たったと数える距離の中にあるか）を調べる
     let lit = false;
     for (let k = 0; k < G.blobs.length; k++) {
       const b = G.blobs[k];
@@ -1155,6 +1251,7 @@ function updateGame(dtRaw, input) {
   const dt = Math.min(dtRaw, CONFIG.MAX_DT);
   G.time += dt;
   updatePlayer(dt, input);
+  updateSprings();
   updateShots(dt);
   updateBlobs(dt);
   for (let i = 0; i < G.enemies.length; i++) {
